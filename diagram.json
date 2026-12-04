@@ -1,0 +1,560 @@
+{
+  "version": 1,
+  "author": "NHOM9 Smart Shelf - unified 3 shelves in one Wokwi",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": 70,
+      "left": 75,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-lcd1602",
+      "id": "lcd1",
+      "top": 490,
+      "left": 105,
+      "attrs": {
+        "pins": "i2c"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "title",
+      "top": -460,
+      "left": -305,
+      "attrs": {
+        "text": "NHOM9 - 3 KE TREN 1 ESP32 / 1 WOKWI\nReset/TARE rieng tung ke qua MQTT"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "titleLCD",
+      "top": 445,
+      "left": 80,
+      "attrs": {
+        "text": "LCD DUY NHAT - TU DONG LUAN PHIEN 3 KE"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "titleESP",
+      "top": 7,
+      "left": 75,
+      "attrs": {
+        "text": "ESP32 - 1 MQTT client, 3 topic"
+      }
+    },
+    {
+      "type": "wokwi-hx711",
+      "id": "hx1",
+      "top": -305,
+      "left": 425,
+      "attrs": {
+        "type": "50kg"
+      }
+    },
+    {
+      "type": "wokwi-rgb-led",
+      "id": "rgb1",
+      "top": -275,
+      "left": -415,
+      "attrs": {
+        "common": "cathode"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn1",
+      "top": -230,
+      "left": -255,
+      "attrs": {
+        "color": "blue",
+        "label": "TARE KE 1",
+        "key": "T"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "label1",
+      "top": -395,
+      "left": -420,
+      "attrs": {
+        "text": "KE 01 | RGB + TARE | HX711 50kg"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "res1R",
+      "top": -250,
+      "left": -325,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "res1G",
+      "top": -225,
+      "left": -325,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "res1B",
+      "top": -200,
+      "left": -325,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-hx711",
+      "id": "hx2",
+      "top": 5,
+      "left": 425,
+      "attrs": {
+        "type": "50kg"
+      }
+    },
+    {
+      "type": "wokwi-rgb-led",
+      "id": "rgb2",
+      "top": 35,
+      "left": -415,
+      "attrs": {
+        "common": "cathode"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn2",
+      "top": 80,
+      "left": -255,
+      "attrs": {
+        "color": "blue",
+        "label": "TARE KE 2",
+        "key": "Y"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "label2",
+      "top": -85,
+      "left": -420,
+      "attrs": {
+        "text": "KE 02 | RGB + TARE | HX711 50kg"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "res2R",
+      "top": 60,
+      "left": -325,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "res2G",
+      "top": 85,
+      "left": -325,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "res2B",
+      "top": 110,
+      "left": -325,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "pullup2",
+      "top": 130,
+      "left": -220,
+      "attrs": {
+        "value": "10000"
+      }
+    },
+    {
+      "type": "wokwi-hx711",
+      "id": "hx3",
+      "top": 315,
+      "left": 425,
+      "attrs": {
+        "type": "50kg"
+      }
+    },
+    {
+      "type": "wokwi-rgb-led",
+      "id": "rgb3",
+      "top": 345,
+      "left": -415,
+      "attrs": {
+        "common": "cathode"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn3",
+      "top": 390,
+      "left": -255,
+      "attrs": {
+        "color": "blue",
+        "label": "TARE KE 3",
+        "key": "U"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "label3",
+      "top": 225,
+      "left": -420,
+      "attrs": {
+        "text": "KE 03 | RGB + TARE | HX711 50kg"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "res3R",
+      "top": 370,
+      "left": -325,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "res3G",
+      "top": 395,
+      "left": -325,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "res3B",
+      "top": 420,
+      "left": -325,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "pullup3",
+      "top": 440,
+      "left": -220,
+      "attrs": {
+        "value": "10000"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "esp:TX",
+      "$serialMonitor:RX",
+      "",
+      []
+    ],
+    [
+      "esp:RX",
+      "$serialMonitor:TX",
+      "",
+      []
+    ],
+    [
+      "lcd1:GND",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "lcd1:VCC",
+      "esp:5V",
+      "red",
+      []
+    ],
+    [
+      "lcd1:SDA",
+      "esp:21",
+      "green",
+      []
+    ],
+    [
+      "lcd1:SCL",
+      "esp:22",
+      "blue",
+      []
+    ],
+    [
+      "esp:18",
+      "res1R:1",
+      "red",
+      []
+    ],
+    [
+      "res1R:2",
+      "rgb1:R",
+      "red",
+      []
+    ],
+    [
+      "esp:19",
+      "res1G:1",
+      "green",
+      []
+    ],
+    [
+      "res1G:2",
+      "rgb1:G",
+      "green",
+      []
+    ],
+    [
+      "esp:23",
+      "res1B:1",
+      "blue",
+      []
+    ],
+    [
+      "res1B:2",
+      "rgb1:B",
+      "blue",
+      []
+    ],
+    [
+      "hx1:DT",
+      "esp:4",
+      "green",
+      []
+    ],
+    [
+      "hx1:SCK",
+      "esp:5",
+      "orange",
+      []
+    ],
+    [
+      "hx1:VCC",
+      "esp:5V",
+      "red",
+      []
+    ],
+    [
+      "hx1:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "rgb1:COM",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "btn1:1.l",
+      "esp:27",
+      "purple",
+      []
+    ],
+    [
+      "btn1:2.l",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "esp:26",
+      "res2R:1",
+      "red",
+      []
+    ],
+    [
+      "res2R:2",
+      "rgb2:R",
+      "red",
+      []
+    ],
+    [
+      "esp:14",
+      "res2G:1",
+      "green",
+      []
+    ],
+    [
+      "res2G:2",
+      "rgb2:G",
+      "green",
+      []
+    ],
+    [
+      "esp:13",
+      "res2B:1",
+      "blue",
+      []
+    ],
+    [
+      "res2B:2",
+      "rgb2:B",
+      "blue",
+      []
+    ],
+    [
+      "hx2:DT",
+      "esp:32",
+      "green",
+      []
+    ],
+    [
+      "hx2:SCK",
+      "esp:33",
+      "orange",
+      []
+    ],
+    [
+      "hx2:VCC",
+      "esp:5V",
+      "red",
+      []
+    ],
+    [
+      "hx2:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "rgb2:COM",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "btn2:1.l",
+      "esp:35",
+      "purple",
+      []
+    ],
+    [
+      "btn2:2.l",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "esp:3V3",
+      "pullup2:1",
+      "red",
+      []
+    ],
+    [
+      "pullup2:2",
+      "esp:35",
+      "purple",
+      []
+    ],
+    [
+      "esp:16",
+      "res3R:1",
+      "red",
+      []
+    ],
+    [
+      "res3R:2",
+      "rgb3:R",
+      "red",
+      []
+    ],
+    [
+      "esp:17",
+      "res3G:1",
+      "green",
+      []
+    ],
+    [
+      "res3G:2",
+      "rgb3:G",
+      "green",
+      []
+    ],
+    [
+      "esp:2",
+      "res3B:1",
+      "blue",
+      []
+    ],
+    [
+      "res3B:2",
+      "rgb3:B",
+      "blue",
+      []
+    ],
+    [
+      "hx3:DT",
+      "esp:34",
+      "green",
+      []
+    ],
+    [
+      "hx3:SCK",
+      "esp:25",
+      "orange",
+      []
+    ],
+    [
+      "hx3:VCC",
+      "esp:5V",
+      "red",
+      []
+    ],
+    [
+      "hx3:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "rgb3:COM",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "btn3:1.l",
+      "esp:36",
+      "purple",
+      []
+    ],
+    [
+      "btn3:2.l",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "esp:3V3",
+      "pullup3:1",
+      "red",
+      []
+    ],
+    [
+      "pullup3:2",
+      "esp:36",
+      "purple",
+      []
+    ]
+  ],
+  "dependencies": {}
+}

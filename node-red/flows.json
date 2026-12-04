@@ -1,0 +1,777 @@
+[
+    {
+        "id": "069d79b9d2f64d14",
+        "type": "tab",
+        "label": "NHOM9 | 1 Wokwi - 3 ke (DOC LAP)",
+        "disabled": false,
+        "info": "One ESP32 runs 3 HX711 sensors and independent RESET/TARE; import on its own tab. Disable old alert flows to prevent duplicates.",
+        "env": [
+            {
+                "name": "TELEGRAM_BOT_TOKEN",
+                "value": "",
+                "type": "str"
+            },
+            {
+                "name": "TELEGRAM_CHAT_ID",
+                "value": "",
+                "type": "str"
+            }
+        ]
+    },
+    {
+        "id": "c720c0032e3142cc",
+        "type": "mqtt in",
+        "z": "069d79b9d2f64d14",
+        "name": "01 - Nhận telemetry 3 kệ",
+        "topic": "smartretail/shelves/+/telemetry",
+        "qos": "0",
+        "datatype": "utf8",
+        "broker": "d7a78c98880c4fd0",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 165,
+        "y": 160,
+        "wires": [
+            [
+                "87fd6ee4148d43b3"
+            ]
+        ]
+    },
+    {
+        "id": "4796048abd1c4cde",
+        "type": "mqtt in",
+        "z": "069d79b9d2f64d14",
+        "name": "02 - Nhận ONLINE / OFFLINE",
+        "topic": "smartretail/shelves/+/status",
+        "qos": "0",
+        "datatype": "utf8",
+        "broker": "d7a78c98880c4fd0",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 165,
+        "y": 450,
+        "wires": [
+            [
+                "284d5439dec34f20"
+            ]
+        ]
+    },
+    {
+        "id": "b26a49033b41480c",
+        "type": "mqtt in",
+        "z": "069d79b9d2f64d14",
+        "name": "03 - Nhận ACK theo kệ",
+        "topic": "smartretail/shelves/+/ack",
+        "qos": "0",
+        "datatype": "utf8",
+        "broker": "d7a78c98880c4fd0",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 165,
+        "y": 660,
+        "wires": [
+            [
+                "8d4b35da853940ed"
+            ]
+        ]
+    },
+    {
+        "id": "87fd6ee4148d43b3",
+        "type": "function",
+        "z": "069d79b9d2f64d14",
+        "name": "01 - Phân biệt nguồn và kiểm tra JSON",
+        "func": "// TRUST msg.topic (the subscribed namespace), not user-supplied device_id.\nconst paths = {\n  'smartretail/shelves/nhom9_demo/telemetry': 'SHELF_01',\n  'smartretail/shelves/shelf_02/telemetry': 'SHELF_02',\n  'smartretail/shelves/shelf_03/telemetry': 'SHELF_03'\n};\nconst id = paths[msg.topic];\nif (!id) return null;\nlet p = msg.payload;\nif (Buffer.isBuffer(p)) p = p.toString('utf8');\nif (typeof p === 'string') {\n    if (!p.trim()) return null;\n    try { p = JSON.parse(p); } catch(e) { node.warn('Invalid JSON: '+id); return null; }\n}\nif (!p || typeof p !== 'object' || Array.isArray(p)) return null;\nconst allowed = ['OK','LOW_STOCK','ERR:OBJECT','SENSOR_ERROR','WAITING'];\nif (!allowed.includes(p.alert_status)) return null;\nconst w = Number(p.weight_g), q = Number(p.quantity);\nif (!Number.isFinite(w) || !Number.isFinite(q) || q < 0) return null;\nmsg.payload = {\n   id: id, weight_g:w, quantity:q, alert_status:p.alert_status,\n   sensor_ok:p.sensor_ok !== false, led_state:p.led_state || '?',\n   led_muted:p.led_muted === true, uptime_ms:p.uptime_ms || 0\n};\nmsg.kind = 'telemetry';\nreturn msg;",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 420,
+        "y": 160,
+        "wires": [
+            [
+                "085233cac3e04b2f",
+                "f901363dbd2142ca",
+                "4f6febf80dab4ebb"
+            ]
+        ]
+    },
+    {
+        "id": "284d5439dec34f20",
+        "type": "function",
+        "z": "069d79b9d2f64d14",
+        "name": "02 - Đọc status riêng từng kệ",
+        "func": "const allowed = {\n  'smartretail/shelves/nhom9_demo/status':'SHELF_01',\n  'smartretail/shelves/shelf_02/status':'SHELF_02',\n  'smartretail/shelves/shelf_03/status':'SHELF_03'\n};\nconst id = allowed[msg.topic];\nif (!id) return null;\nlet val = Buffer.isBuffer(msg.payload)?msg.payload.toString('utf8'):String(msg.payload);\nval = val.trim().toUpperCase();\nif (!['ONLINE','OFFLINE'].includes(val)) return null;\nmsg.kind = 'status'; msg.payload = {id:id, value:val};\nreturn msg;",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 420,
+        "y": 450,
+        "wires": [
+            [
+                "085233cac3e04b2f"
+            ]
+        ]
+    },
+    {
+        "id": "8d4b35da853940ed",
+        "type": "function",
+        "z": "069d79b9d2f64d14",
+        "name": "03 - Đọc ACK riêng từng kệ",
+        "func": "const allowed = {\n  'smartretail/shelves/nhom9_demo/ack':'SHELF_01',\n  'smartretail/shelves/shelf_02/ack':'SHELF_02',\n  'smartretail/shelves/shelf_03/ack':'SHELF_03'\n};\nconst id=allowed[msg.topic];\nif (!id) return null;\nlet p=msg.payload;\nif (Buffer.isBuffer(p)) p=p.toString('utf8');\nif (typeof p === 'string') {\n   if (!p.trim()) return null;\n   try {p=JSON.parse(p);} catch(e) { node.warn('Invalid ACK JSON: '+id); return null; }\n}\nif (!p || typeof p!=='object') return null;\nmsg.kind='ack'; msg.payload={id:id,command:String(p.command||'?'), result:String(p.result||'?'),source:String(p.source||'?')};\nreturn msg;",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 420,
+        "y": 660,
+        "wires": [
+            [
+                "085233cac3e04b2f",
+                "f519aa40cad740d3"
+            ]
+        ]
+    },
+    {
+        "id": "085233cac3e04b2f",
+        "type": "function",
+        "z": "069d79b9d2f64d14",
+        "name": "04 - Tổng hợp snapshot 3 kệ và giám sát mất tín hiệu",
+        "func": "const keys=['SHELF_01','SHELF_02','SHELF_03'];\nconst names={'SHELF_01':'Kệ 01','SHELF_02':'Kệ 02','SHELF_03':'Kệ 03'};\nlet states=flow.get('nhom9_multi_states')||{};\nconst now=Date.now();\nconst p=msg.payload||{};\nif (msg.kind==='telemetry') {\n  states[p.id]=states[p.id]||{};\n  Object.assign(states[p.id],p,{seenAt:now});\n} else if(msg.kind==='status') {\n  states[p.id]=states[p.id]||{};\n  states[p.id].brokerStatus=p.value;\n  states[p.id].brokerStatusAt=now;\n} else if(msg.kind==='ack') {\n  states[p.id]=states[p.id]||{};\n  states[p.id].ack=p.command+' → '+p.result+' ('+p.source+')';\n  states[p.id].ackAt=now;\n}\nflow.set('nhom9_multi_states', states);\nconst shelves=keys.map(id=>{\n  const x=states[id]||{};\n  const age=x.seenAt?Math.round((now-x.seenAt)/1000):null;\n  const online=age!==null && age<=20 && !(x.brokerStatus==='OFFLINE' && x.brokerStatusAt>=x.seenAt);\n  const effective=online?(x.alert_status||'WAITING'):'OFFLINE';\n  return {id:id,name:names[id],weight_text:Number.isFinite(x.weight_g)?x.weight_g.toLocaleString('vi-VN')+' g':'—',\n    quantity:Number.isFinite(x.quantity)?x.quantity:'—', status:effective,\n    led:x.led_state||'—', muted:x.led_muted===true, online:online,\n    lastSeen:age===null?'Chưa nhận':age+' giây trước',ack:x.ack||'Chưa có ACK',\n    lastAck:x.ackAt?new Date(x.ackAt).toLocaleTimeString('vi-VN'):'—',\n    countable:online && x.alert_status!=='SENSOR_ERROR' && x.alert_status!=='ERR:OBJECT' && Number.isFinite(x.quantity),\n    actualQty:Number.isFinite(x.quantity)?x.quantity:0};\n});\nconst total=shelves.reduce((acc,s)=>acc+(s.countable?s.actualQty:0),0);\nconst unknown=shelves.filter(s=>!s.countable).length;\nconst warning=shelves.filter(s=>s.status!=='OK' && s.status!=='OFFLINE' && s.status!=='WAITING').length;\nconst active=shelves.filter(s=>s.online).length;\nreturn [\n  {payload:{shelves:shelves,total_qty:total,unknown_count:unknown,warnings:warning,online_count:active,updated:new Date(now).toLocaleTimeString('vi-VN')}},\n  {payload:shelves[0]}, {payload:shelves[1]}, {payload:shelves[2]}\n];",
+        "outputs": 4,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 760,
+        "y": 280,
+        "wires": [
+            [
+                "5a63d0c9865e4916"
+            ],
+            [
+                "ce8cfff537974ec4"
+            ],
+            [
+                "94558887e8114e55"
+            ],
+            [
+                "87dadb8ccccd44ac"
+            ]
+        ]
+    },
+    {
+        "id": "aacff58c5a1542cf",
+        "type": "inject",
+        "z": "069d79b9d2f64d14",
+        "name": "04 - Làm mới Dashboard / kiểm tra offline mỗi 5s",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "5",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "0.5",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 335,
+        "y": 850,
+        "wires": [
+            [
+                "085233cac3e04b2f"
+            ]
+        ]
+    },
+    {
+        "id": "5a63d0c9865e4916",
+        "type": "ui_template",
+        "z": "069d79b9d2f64d14",
+        "group": "8146c0b60efb4fd5",
+        "name": "Màn hình tổng quan 3 kệ",
+        "order": 1,
+        "width": 12,
+        "height": 4,
+        "format": "<div ng-if=\"msg && msg.payload\" style=\"color:#e2e8f0;background:#0f172a;border-radius:14px;padding:16px;\">\n <div style=\"font-size:15px;font-weight:700;color:#38bdf8;margin-bottom:12px;\">QUẢN LÝ TỒN KHO 3 KỆ • {{msg.payload.updated}}</div>\n <div style=\"display:flex;gap:12px;flex-wrap:wrap;\">\n <div style=\"flex:1;min-width:135px;background:#1e293b;border-radius:12px;padding:14px;\">Đang có tín hiệu <div style=\"font-size:28px;color:#10b981;font-weight:bold;\">{{msg.payload.online_count}} / 3</div></div>\n <div style=\"flex:1;min-width:135px;background:#1e293b;border-radius:12px;padding:14px;\">Tổng lon xác định <div style=\"font-size:28px;color:#38bdf8;font-weight:bold;\">{{msg.payload.total_qty}}</div><small style=\"color:#94a3b8;\">Không tính kệ mất tín hiệu/lỗi khối lượng</small></div>\n <div style=\"flex:1;min-width:135px;background:#1e293b;border-radius:12px;padding:14px;\">Kệ cảnh báo <div style=\"font-size:28px;color:#f59e0b;font-weight:bold;\">{{msg.payload.warnings}}</div></div>\n <div style=\"flex:1;min-width:135px;background:#1e293b;border-radius:12px;padding:14px;\">Không xác định tồn kho <div style=\"font-size:28px;color:#fca5a5;font-weight:bold;\">{{msg.payload.unknown_count}}</div></div>\n </div>\n</div>",
+        "storeOutMessages": true,
+        "fwdInMessages": false,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "className": "",
+        "x": 1230,
+        "y": 180,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "ce8cfff537974ec4",
+        "type": "ui_template",
+        "z": "069d79b9d2f64d14",
+        "group": "35c1e025998147d0",
+        "name": "KPI kệ 01",
+        "order": 1,
+        "width": 6,
+        "height": 6,
+        "format": "<div ng-if=\"msg && msg.payload\" style=\"background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:12px;padding:16px;min-height:220px;\">\n  <div style=\"display:flex;justify-content:space-between;align-items:center;\"><b style=\"color:#38bdf8;font-size:19px;\">{{msg.payload.name}}</b><span style=\"color:#94a3b8;\">{{msg.payload.id}}</span></div>\n  <div style=\"margin-top:14px;padding:10px;border-radius:8px;text-align:center;font-size:18px;font-weight:bold;\" ng-style=\"{'background-color':msg.payload.status==='OK'?'#14532d':msg.payload.status==='LOW_STOCK'?'#7f1d1d':msg.payload.status==='ERR:OBJECT'?'#78350f':'#334155'}\">{{msg.payload.status}}</div>\n  <div style=\"display:flex;gap:12px;margin:12px 0;\"><div style=\"flex:1;\">Cân đo<div style=\"font-size:23px;font-weight:700;\">{{msg.payload.weight_text}}</div></div><div style=\"flex:1;\">Số lon <div style=\"font-size:23px;font-weight:700;\">{{msg.payload.quantity}}</div></div></div>\n  <div style=\"font-size:12px;color:#cbd5e1;\">LED: {{msg.payload.led}} • Tắt tạm: {{msg.payload.muted?'CÓ':'KHÔNG'}}</div>\n  <div style=\"font-size:12px;color:#94a3b8;\">Dữ liệu: {{msg.payload.lastSeen}}</div>\n  <div style=\"font-size:12px;color:#94a3b8;\">ACK: {{msg.payload.ack}}</div>\n  <div ng-if=\"msg.payload.status==='ERR:OBJECT'\" style=\"font-size:11px;color:#fbbf24;\">Số lon chỉ là ước lượng; cần kiểm tra khối lượng.</div>\n</div>",
+        "storeOutMessages": true,
+        "fwdInMessages": false,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "className": "",
+        "x": 1230,
+        "y": 250,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "94558887e8114e55",
+        "type": "ui_template",
+        "z": "069d79b9d2f64d14",
+        "group": "9213feacc6f44089",
+        "name": "KPI kệ 02",
+        "order": 1,
+        "width": 6,
+        "height": 6,
+        "format": "<div ng-if=\"msg && msg.payload\" style=\"background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:12px;padding:16px;min-height:220px;\">\n  <div style=\"display:flex;justify-content:space-between;align-items:center;\"><b style=\"color:#38bdf8;font-size:19px;\">{{msg.payload.name}}</b><span style=\"color:#94a3b8;\">{{msg.payload.id}}</span></div>\n  <div style=\"margin-top:14px;padding:10px;border-radius:8px;text-align:center;font-size:18px;font-weight:bold;\" ng-style=\"{'background-color':msg.payload.status==='OK'?'#14532d':msg.payload.status==='LOW_STOCK'?'#7f1d1d':msg.payload.status==='ERR:OBJECT'?'#78350f':'#334155'}\">{{msg.payload.status}}</div>\n  <div style=\"display:flex;gap:12px;margin:12px 0;\"><div style=\"flex:1;\">Cân đo<div style=\"font-size:23px;font-weight:700;\">{{msg.payload.weight_text}}</div></div><div style=\"flex:1;\">Số lon <div style=\"font-size:23px;font-weight:700;\">{{msg.payload.quantity}}</div></div></div>\n  <div style=\"font-size:12px;color:#cbd5e1;\">LED: {{msg.payload.led}} • Tắt tạm: {{msg.payload.muted?'CÓ':'KHÔNG'}}</div>\n  <div style=\"font-size:12px;color:#94a3b8;\">Dữ liệu: {{msg.payload.lastSeen}}</div>\n  <div style=\"font-size:12px;color:#94a3b8;\">ACK: {{msg.payload.ack}}</div>\n  <div ng-if=\"msg.payload.status==='ERR:OBJECT'\" style=\"font-size:11px;color:#fbbf24;\">Số lon chỉ là ước lượng; cần kiểm tra khối lượng.</div>\n</div>",
+        "storeOutMessages": true,
+        "fwdInMessages": false,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "className": "",
+        "x": 1230,
+        "y": 370,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "87dadb8ccccd44ac",
+        "type": "ui_template",
+        "z": "069d79b9d2f64d14",
+        "group": "e59368f00e4e4baf",
+        "name": "KPI kệ 03",
+        "order": 1,
+        "width": 6,
+        "height": 6,
+        "format": "<div ng-if=\"msg && msg.payload\" style=\"background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:12px;padding:16px;min-height:220px;\">\n  <div style=\"display:flex;justify-content:space-between;align-items:center;\"><b style=\"color:#38bdf8;font-size:19px;\">{{msg.payload.name}}</b><span style=\"color:#94a3b8;\">{{msg.payload.id}}</span></div>\n  <div style=\"margin-top:14px;padding:10px;border-radius:8px;text-align:center;font-size:18px;font-weight:bold;\" ng-style=\"{'background-color':msg.payload.status==='OK'?'#14532d':msg.payload.status==='LOW_STOCK'?'#7f1d1d':msg.payload.status==='ERR:OBJECT'?'#78350f':'#334155'}\">{{msg.payload.status}}</div>\n  <div style=\"display:flex;gap:12px;margin:12px 0;\"><div style=\"flex:1;\">Cân đo<div style=\"font-size:23px;font-weight:700;\">{{msg.payload.weight_text}}</div></div><div style=\"flex:1;\">Số lon <div style=\"font-size:23px;font-weight:700;\">{{msg.payload.quantity}}</div></div></div>\n  <div style=\"font-size:12px;color:#cbd5e1;\">LED: {{msg.payload.led}} • Tắt tạm: {{msg.payload.muted?'CÓ':'KHÔNG'}}</div>\n  <div style=\"font-size:12px;color:#94a3b8;\">Dữ liệu: {{msg.payload.lastSeen}}</div>\n  <div style=\"font-size:12px;color:#94a3b8;\">ACK: {{msg.payload.ack}}</div>\n  <div ng-if=\"msg.payload.status==='ERR:OBJECT'\" style=\"font-size:11px;color:#fbbf24;\">Số lon chỉ là ước lượng; cần kiểm tra khối lượng.</div>\n</div>",
+        "storeOutMessages": true,
+        "fwdInMessages": false,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "className": "",
+        "x": 1230,
+        "y": 490,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "f901363dbd2142ca",
+        "type": "function",
+        "z": "069d79b9d2f64d14",
+        "name": "05 - Chart series theo từng kệ",
+        "func": "if (!msg.payload || msg.payload.sensor_ok === false) return null;\nconst w=Number(msg.payload.weight_g);\nif (!Number.isFinite(w)) return null;\nmsg.topic={'SHELF_01':'Kệ 01','SHELF_02':'Kệ 02','SHELF_03':'Kệ 03'}[msg.payload.id];\nmsg.payload=w;\nreturn msg;",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 740,
+        "y": 90,
+        "wires": [
+            [
+                "9977ce8329c24136"
+            ]
+        ]
+    },
+    {
+        "id": "9977ce8329c24136",
+        "type": "ui_chart",
+        "z": "069d79b9d2f64d14",
+        "name": "Biểu đồ tải trọng 3 kệ",
+        "group": "335dd5ba0c2e4023",
+        "order": 1,
+        "width": 12,
+        "height": 6,
+        "label": "Tải trọng (g) - mỗi kệ một đường",
+        "chartType": "line",
+        "legend": "true",
+        "xformat": "HH:mm:ss",
+        "interpolate": "linear",
+        "nodata": "Đang chờ dữ liệu từ Wokwi...",
+        "dot": false,
+        "ymin": "0",
+        "ymax": "",
+        "removeOlder": "10",
+        "removeOlderPoints": "",
+        "removeOlderUnit": "60",
+        "cutout": 0,
+        "useOneColor": false,
+        "useUTC": false,
+        "colors": [
+            "#38bdf8",
+            "#10b981",
+            "#f59e0b"
+        ],
+        "outputs": 1,
+        "useDifferentColor": false,
+        "className": "",
+        "x": 1030,
+        "y": 90,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "7b6a71ee850e4897",
+        "type": "function",
+        "z": "069d79b9d2f64d14",
+        "name": "06 - Định tuyến RESET/TARE đúng kệ",
+        "func": "const topics={\n   'SHELF_01':'smartretail/shelves/nhom9_demo/commands',\n   'SHELF_02':'smartretail/shelves/shelf_02/commands',\n   'SHELF_03':'smartretail/shelves/shelf_03/commands'\n};\nconst device=String(msg.topic||'');\nconst command=String(msg.payload||'');\nif (!topics[device] || !['RESET_ALERT','TARE'].includes(command)) {node.warn('Rejected invalid device/command');return null;}\nconst target=topics[device];\nreturn {topic:target,payload:JSON.stringify({command:command}),qos:'0',retain:false};",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 640,
+        "y": 1080,
+        "wires": [
+            [
+                "798a64a973db43b9"
+            ]
+        ]
+    },
+    {
+        "id": "08098c4d80bb4999",
+        "type": "ui_button",
+        "z": "069d79b9d2f64d14",
+        "name": "SHELF_01 - RESET_ALERT",
+        "group": "35c1e025998147d0",
+        "order": 2,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "label": "Tạm tắt LED 10s",
+        "tooltip": "Không thay đổi số lon",
+        "color": "#ffffff",
+        "bgcolor": "#be123c",
+        "className": "",
+        "icon": "fa-bell-slash",
+        "payload": "RESET_ALERT",
+        "payloadType": "str",
+        "topic": "SHELF_01",
+        "topicType": "str",
+        "x": 260,
+        "y": 950,
+        "wires": [
+            [
+                "7b6a71ee850e4897"
+            ]
+        ]
+    },
+    {
+        "id": "9e1a332b2b354fd6",
+        "type": "ui_button",
+        "z": "069d79b9d2f64d14",
+        "name": "SHELF_01 - TARE",
+        "group": "35c1e025998147d0",
+        "order": 3,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "label": "TARE (khi kệ rỗng)",
+        "tooltip": "Từ chối nếu có tải",
+        "color": "#ffffff",
+        "bgcolor": "#2563eb",
+        "className": "",
+        "icon": "fa-balance-scale",
+        "payload": "TARE",
+        "payloadType": "str",
+        "topic": "SHELF_01",
+        "topicType": "str",
+        "x": 260,
+        "y": 1005,
+        "wires": [
+            [
+                "7b6a71ee850e4897"
+            ]
+        ]
+    },
+    {
+        "id": "721cf970cf7d4402",
+        "type": "ui_button",
+        "z": "069d79b9d2f64d14",
+        "name": "SHELF_02 - RESET_ALERT",
+        "group": "9213feacc6f44089",
+        "order": 2,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "label": "Tạm tắt LED 10s",
+        "tooltip": "Không thay đổi số lon",
+        "color": "#ffffff",
+        "bgcolor": "#be123c",
+        "className": "",
+        "icon": "fa-bell-slash",
+        "payload": "RESET_ALERT",
+        "payloadType": "str",
+        "topic": "SHELF_02",
+        "topicType": "str",
+        "x": 270,
+        "y": 1090,
+        "wires": [
+            [
+                "7b6a71ee850e4897"
+            ]
+        ]
+    },
+    {
+        "id": "1ce7a69a9e1742f5",
+        "type": "ui_button",
+        "z": "069d79b9d2f64d14",
+        "name": "SHELF_02 - TARE",
+        "group": "9213feacc6f44089",
+        "order": 3,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "label": "TARE (khi kệ rỗng)",
+        "tooltip": "Từ chối nếu có tải",
+        "color": "#ffffff",
+        "bgcolor": "#2563eb",
+        "className": "",
+        "icon": "fa-balance-scale",
+        "payload": "TARE",
+        "payloadType": "str",
+        "topic": "SHELF_02",
+        "topicType": "str",
+        "x": 270,
+        "y": 1145,
+        "wires": [
+            [
+                "7b6a71ee850e4897"
+            ]
+        ]
+    },
+    {
+        "id": "eb0a9ac6f9d54f07",
+        "type": "ui_button",
+        "z": "069d79b9d2f64d14",
+        "name": "SHELF_03 - RESET_ALERT",
+        "group": "e59368f00e4e4baf",
+        "order": 2,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "label": "Tạm tắt LED 10s",
+        "tooltip": "Không thay đổi số lon",
+        "color": "#ffffff",
+        "bgcolor": "#be123c",
+        "className": "",
+        "icon": "fa-bell-slash",
+        "payload": "RESET_ALERT",
+        "payloadType": "str",
+        "topic": "SHELF_03",
+        "topicType": "str",
+        "x": 280,
+        "y": 1230,
+        "wires": [
+            [
+                "7b6a71ee850e4897"
+            ]
+        ]
+    },
+    {
+        "id": "d661e3a8292d45c7",
+        "type": "ui_button",
+        "z": "069d79b9d2f64d14",
+        "name": "SHELF_03 - TARE",
+        "group": "e59368f00e4e4baf",
+        "order": 3,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "label": "TARE (khi kệ rỗng)",
+        "tooltip": "Từ chối nếu có tải",
+        "color": "#ffffff",
+        "bgcolor": "#2563eb",
+        "className": "",
+        "icon": "fa-balance-scale",
+        "payload": "TARE",
+        "payloadType": "str",
+        "topic": "SHELF_03",
+        "topicType": "str",
+        "x": 280,
+        "y": 1285,
+        "wires": [
+            [
+                "7b6a71ee850e4897"
+            ]
+        ]
+    },
+    {
+        "id": "798a64a973db43b9",
+        "type": "mqtt out",
+        "z": "069d79b9d2f64d14",
+        "name": "Gửi COMMAND theo msg.topic (KHÔNG retain)",
+        "topic": "",
+        "qos": "0",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "d7a78c98880c4fd0",
+        "x": 1040,
+        "y": 1080,
+        "wires": []
+    },
+    {
+        "id": "f519aa40cad740d3",
+        "type": "debug",
+        "z": "069d79b9d2f64d14",
+        "name": "ACK đã nhận - 3 kệ",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "x": 780,
+        "y": 730,
+        "wires": []
+    },
+    {
+        "id": "4f6febf80dab4ebb",
+        "type": "function",
+        "z": "069d79b9d2f64d14",
+        "name": "07 - Chống spam Telegram riêng từng kệ 01/02/03",
+        "func": "\nconst d = msg.payload;\n\nconst IDS = [\"SHELF_01\", \"SHELF_02\", \"SHELF_03\"];\nconst ALERTS = [\"LOW_STOCK\", \"ERR:OBJECT\", \"SENSOR_ERROR\"];\n\nif (!d || !IDS.includes(d.id)) return null;\n\nconst status = d.alert_status;\nif (status !== \"OK\" && !ALERTS.includes(status)) {\n    return null;\n}\n\n// Lưu trạng thái chống spam riêng từng kệ\nconst states = context.get(\"nhom9_alarm_stable_v1\") || {};\n\nconst s = states[d.id] || {\n    last: null,\n    count: 0,\n    sent: {}\n};\n\n// Đếm số lần liên tiếp cùng trạng thái\nif (status === s.last) {\n    s.count += 1;\n} else {\n    s.last = status;\n    s.count = 1;\n}\n\nlet out = null;\n\n// Kệ trở về OK ổn định 3 lần:\n// Cho phép cảnh báo mới ở lần sau\nif (status === \"OK\" && s.count >= 3) {\n    s.sent = {};\n}\n\n// Chỉ gửi 1 lần cho mỗi loại cảnh báo\n// sau khi trạng thái ổn định 3 lần\nelse if (\n    ALERTS.includes(status) &&\n    s.count >= 3 &&\n    !s.sent[status]\n) {\n    s.sent[status] = true;\n\n    msg.payload = {\n        id: d.id,\n        status: status,\n        weight: d.weight_g,\n        qty: d.quantity\n    };\n\n    out = msg;\n}\n\nstates[d.id] = s;\ncontext.set(\"nhom9_alarm_stable_v1\", states);\n\nreturn out;\n",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 740,
+        "y": 520,
+        "wires": [
+            [
+                "ab5ea3e684444c32"
+            ]
+        ]
+    },
+    {
+        "id": "ab5ea3e684444c32",
+        "type": "function",
+        "z": "069d79b9d2f64d14",
+        "name": "08 - Telegram 01/02/03 (flow env Token/ChatID)",
+        "func": "// Preferred: add TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID in the flow's environment variables.\n// DO NOT export/share flows after adding real secrets in editor.\nconst token=env.get('TELEGRAM_BOT_TOKEN');\nconst chatId=env.get('TELEGRAM_CHAT_ID');\nif (!token || !chatId) {\n   node.status({fill:'yellow',shape:'ring',text:'Thiếu Telegram Token / Chat ID'});\n   return null;\n}\nconst d=msg.payload;\nmsg.telegramMeta = {\n    shelf: d.id,\n    alert: d.status,\n    startedAt: Date.now()\n};\nconst statusLabel=d.status==='LOW_STOCK'?'🚨 TỒN KHO THẤP':d.status==='ERR:OBJECT'?'⚠️ KHỐI LƯỢNG BẤT THƯỜNG':'🚫 LỖI CẢM BIẾN';\nconst text=[statusLabel, '📦 '+d.id,'⚖️ '+d.weight+' g', '📊 Số lượng ước tính: '+d.qty+' lon','🔍 Vui lòng kiểm tra kệ tương ứng.'].join('\\n');\nmsg.url='https://api.telegram.org/bot'+token+'/sendMessage';\nmsg.headers={'Content-Type':'application/json'};\nmsg.payload={chat_id:chatId,text:text};\nreturn msg;",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1160,
+        "y": 600,
+        "wires": [
+            [
+                "6d41975b69fa4691"
+            ]
+        ]
+    },
+    {
+        "id": "6d41975b69fa4691",
+        "type": "http request",
+        "z": "069d79b9d2f64d14",
+        "name": "POST Telegram API (02/03)",
+        "method": "POST",
+        "ret": "obj",
+        "paytoqs": "ignore",
+        "url": "",
+        "tls": "",
+        "persist": false,
+        "proxy": "",
+        "insecureHTTPParser": false,
+        "authType": "",
+        "senderr": false,
+        "headers": [],
+        "x": 1270,
+        "y": 510,
+        "wires": [
+            [
+                "a9bcbd9e283840c2"
+            ]
+        ]
+    },
+    {
+        "id": "a9bcbd9e283840c2",
+        "type": "function",
+        "z": "069d79b9d2f64d14",
+        "name": "09 - Chỉ log kết quả Telegram (ẩn URL/Token)",
+        "func": "\nconst httpStatus = Number(msg.statusCode) || 0;\nconst ok = httpStatus === 200 &&\n    msg.payload &&\n    msg.payload.ok === true;\n\nconst meta = msg.telegramMeta || {};\n\nconst latency = meta.startedAt\n    ? Date.now() - meta.startedAt\n    : null;\n\nnode.status({\n    fill: ok ? \"green\" : \"red\",\n    shape: \"dot\",\n    text: ok\n        ? \"Telegram OK | \" + latency + \" ms\"\n        : \"Telegram ERROR\"\n});\n\nreturn {\n    payload: {\n        shelf: meta.shelf || \"UNKNOWN\",\n        alert: meta.alert || \"UNKNOWN\",\n        ok: Boolean(ok),\n        http_status: httpStatus,\n        api_latency_ms: latency,\n        time: new Date().toLocaleTimeString(\"vi-VN\"),\n        note: ok ? \"Da gui thanh cong\" : \"Gui that bai\"\n    }\n};\n",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1500,
+        "y": 510,
+        "wires": [
+            [
+                "3b8a80556fd14163"
+            ]
+        ]
+    },
+    {
+        "id": "3b8a80556fd14163",
+        "type": "debug",
+        "z": "069d79b9d2f64d14",
+        "name": "NHOM9 Telegram 3 kệ - trạng thái API",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "x": 1700,
+        "y": 510,
+        "wires": []
+    },
+    {
+        "id": "291b66ce951f7bcd",
+        "type": "inject",
+        "z": "069d79b9d2f64d14",
+        "name": "",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "{   \"id\": \"SHELF_01\",   \"status\": \"ERR:OBJECT\",   \"weight\": 1100,   \"qty\": 3 }",
+        "payloadType": "json",
+        "x": 830,
+        "y": 580,
+        "wires": [
+            [
+                "ab5ea3e684444c32"
+            ]
+        ]
+    },
+    {
+        "id": "d7a78c98880c4fd0",
+        "type": "mqtt-broker",
+        "name": "NHOM9 1 ESP32 - HiveMQ Demo",
+        "broker": "broker.hivemq.com",
+        "port": "1883",
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthPayload": "",
+        "closeTopic": "",
+        "willTopic": ""
+    },
+    {
+        "id": "8146c0b60efb4fd5",
+        "type": "ui_group",
+        "name": "00 | Tổng quan hệ thống",
+        "tab": "400ae034b11b433a",
+        "order": 1,
+        "disp": true,
+        "width": "12",
+        "collapse": false
+    },
+    {
+        "id": "35c1e025998147d0",
+        "type": "ui_group",
+        "name": "01 | Kệ 01 - NHOM9",
+        "tab": "400ae034b11b433a",
+        "order": 2,
+        "disp": true,
+        "width": "6",
+        "collapse": false
+    },
+    {
+        "id": "9213feacc6f44089",
+        "type": "ui_group",
+        "name": "02 | Kệ 02 - NHOM9",
+        "tab": "400ae034b11b433a",
+        "order": 3,
+        "disp": true,
+        "width": "6",
+        "collapse": false
+    },
+    {
+        "id": "e59368f00e4e4baf",
+        "type": "ui_group",
+        "name": "03 | Kệ 03 - NHOM9",
+        "tab": "400ae034b11b433a",
+        "order": 4,
+        "disp": true,
+        "width": "6",
+        "collapse": false
+    },
+    {
+        "id": "335dd5ba0c2e4023",
+        "type": "ui_group",
+        "name": "04 | Biểu đồ tải trọng 3 kệ",
+        "tab": "400ae034b11b433a",
+        "order": 5,
+        "disp": true,
+        "width": "12",
+        "collapse": false
+    },
+    {
+        "id": "400ae034b11b433a",
+        "type": "ui_tab",
+        "name": "NHOM9 | 1 ESP32 - 3 KE",
+        "icon": "fa-th-large",
+        "order": 48,
+        "disabled": false,
+        "hidden": false
+    },
+    {
+        "id": "f75dda9bf03a6b46",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "node-red-dashboard": "3.6.6"
+        }
+    }
+]

@@ -1,0 +1,16 @@
+services:
+  node-red:
+    image: nodered/node-red:latest
+    container_name: nhom9-node-red
+    ports:
+      - "1880:1880"
+    volumes:
+      - node_red_data:/data
+    env_file:
+      - .env
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+    restart: unless-stopped
+
+volumes:
+  node_red_data:
